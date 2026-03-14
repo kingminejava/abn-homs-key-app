@@ -1,123 +1,121 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivationCode, createActivationCode, isCodeValid } from "./code-utils";
+import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+export interface ActiveCode {
+  code: string;
+  activatedAt: number;
+  expiresAt: number;
+}
 
 interface AuthContextType {
   isAuthenticated: boolean;
-  activeCodes: ActivationCode[];
+  activeCode: ActiveCode | null;
   authenticate: (code: string) => Promise<boolean>;
   logout: () => Promise<void>;
-  toggleFavorite: (codeId: string) => Promise<void>;
-  deleteCode: (codeId: string) => Promise<void>;
-  refreshCodes: () => Promise<void>;
+  getTimeRemaining: () => string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// EXACT same keys as website
-const STORAGE_KEY = "abn_homs_active_codes";
-const VALID_CODES_STORAGE_KEY = "abn_homs_generated_codes";
+const STORAGE_KEY = 'abn_homs_active_code';
+const API_URL = 'http://localhost:3000/trpc';
+
+type AuthAction = 
+  | { type: 'SET_AUTHENTICATED'; payload: ActiveCode }
+  | { type: 'LOGOUT' };
+
+interface AuthState {
+  isAuthenticated: boolean;
+  activeCode: ActiveCode | null;
+}
+
+const initialState: AuthState = {
+  isAuthenticated: false,
+  activeCode: null,
+};
+
+function authReducer(state: AuthState, action: AuthAction): AuthState {
+  switch (action.type) {
+    case 'SET_AUTHENTICATED':
+      return {
+        isAuthenticated: true,
+        activeCode: action.payload,
+      };
+    case 'LOGOUT':
+      return {
+        isAuthenticated: false,
+        activeCode: null,
+      };
+    default:
+      return state;
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeCodes, setActiveCodes] = useState<ActivationCode[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [state, dispatch] = useReducer(authReducer, initialState);
 
-  // Load stored codes on mount
+  // Load saved code on mount
   useEffect(() => {
-    loadStoredCodes();
-  }, []);
-
-  // Check authentication status periodically
-  useEffect(() => {
-    const interval = setInterval(() => {
-      checkAuthenticationStatus();
-    }, 60000); // Check every minute
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const loadStoredCodes = async () => {
-    try {
-      const stored = await AsyncStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const codes: ActivationCode[] = JSON.parse(stored);
-        const validCodes = codes.filter(isCodeValid);
-        setActiveCodes(validCodes);
-
-        // Update storage with only valid codes
-        if (validCodes.length !== codes.length) {
-          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(validCodes));
+    const loadSavedCode = async () => {
+      try {
+        const saved = await AsyncStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const code = JSON.parse(saved) as ActiveCode;
+          const now = Date.now();
+          
+          if (code.expiresAt > now) {
+            dispatch({ type: 'SET_AUTHENTICATED', payload: code });
+          } else {
+            await AsyncStorage.removeItem(STORAGE_KEY);
+          }
         }
-
-        setIsAuthenticated(validCodes.length > 0);
+      } catch (error) {
+        console.error('Error loading saved code:', error);
       }
-    } catch (error) {
-      console.error("Failed to load stored codes:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    };
 
-  const checkAuthenticationStatus = async () => {
-    try {
-      const stored = await AsyncStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const codes: ActivationCode[] = JSON.parse(stored);
-        const validCodes = codes.filter(isCodeValid);
-
-        if (validCodes.length !== codes.length) {
-          setActiveCodes(validCodes);
-          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(validCodes));
-          setIsAuthenticated(validCodes.length > 0);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to check authentication status:", error);
-    }
-  };
+    loadSavedCode();
+  }, []);
 
   const authenticate = async (code: string): Promise<boolean> => {
     try {
-      // Validate code format
+      // Validate code format (6 digits)
       if (!/^\d{6}$/.test(code)) {
-        console.log("Invalid code format");
+        console.log('Invalid code format');
         return false;
       }
 
-      // Get valid codes from website storage
-      let validCodesArray: any[] = [];
+      // Check if code exists in valid codes from website
       try {
-        const stored = await AsyncStorage.getItem(VALID_CODES_STORAGE_KEY);
-        if (stored) {
-          validCodesArray = JSON.parse(stored);
-          console.log("Valid codes from storage:", validCodesArray);
+        const validCodesJson = await AsyncStorage.getItem('abn_homs_valid_codes');
+        const validCodes = validCodesJson ? JSON.parse(validCodesJson) : [];
+        
+        const codeExists = validCodes.some((c: any) => {
+          const codeStr = typeof c === 'string' ? c : c.code;
+          return codeStr === code;
+        });
+
+        if (codeExists) {
+          const now = Date.now();
+          const expiresAt = now + 7 * 24 * 60 * 60 * 1000; // 7 days
+          
+          const activeCode: ActiveCode = {
+            code,
+            activatedAt: now,
+            expiresAt,
+          };
+
+          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(activeCode));
+          dispatch({ type: 'SET_AUTHENTICATED', payload: activeCode });
+          return true;
         }
-      } catch (e) {
-        console.error("Error reading valid codes:", e);
+      } catch (error) {
+        console.error('Error checking valid codes:', error);
       }
 
-      // Accept any 6-digit code (website and app use different storage)
-      // This allows codes generated on website to work on app
-      console.log("Code format valid, accepting code:", code);
-
-      // Check if code is already used locally
-      const alreadyUsed = activeCodes.some((c) => c.code === code);
-      if (alreadyUsed) {
-        console.log("Code already used locally:", code);
-        return false;
-      }
-
-      // Create activation code with 7-day expiration
-      const newCode = createActivationCode(code);
-      const updated = [...activeCodes, newCode];
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      setActiveCodes(updated);
-      setIsAuthenticated(true);
-      console.log("Code authenticated successfully:", code);
-      return true;
+      return false;
     } catch (error) {
-      console.error("Authentication failed:", error);
+      console.error('Authentication error:', error);
       return false;
     }
   };
@@ -125,57 +123,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     try {
       await AsyncStorage.removeItem(STORAGE_KEY);
-      setActiveCodes([]);
-      setIsAuthenticated(false);
+      dispatch({ type: 'LOGOUT' });
     } catch (error) {
-      console.error("Logout failed:", error);
+      console.error('Logout error:', error);
     }
   };
 
-  const toggleFavorite = async (codeId: string) => {
-    try {
-      const updated = activeCodes.map((c) =>
-        c.id === codeId ? { ...c, isFavorite: !c.isFavorite } : c
-      );
-      setActiveCodes(updated);
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch (error) {
-      console.error("Failed to toggle favorite:", error);
+  const getTimeRemaining = (): string | null => {
+    if (!state.activeCode) return null;
+
+    const now = Date.now();
+    const remaining = state.activeCode.expiresAt - now;
+
+    if (remaining <= 0) {
+      return null;
     }
+
+    const days = Math.floor(remaining / (24 * 60 * 60 * 1000));
+    const hours = Math.floor((remaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+    const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
+
+    return `${days}d ${hours}h ${minutes}m`;
   };
 
-  const deleteCode = async (codeId: string) => {
-    try {
-      const updated = activeCodes.filter((c) => c.id !== codeId);
-      setActiveCodes(updated);
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      setIsAuthenticated(updated.length > 0);
-    } catch (error) {
-      console.error("Failed to delete code:", error);
-    }
-  };
-
-  const refreshCodes = async () => {
-    await loadStoredCodes();
-  };
-
-  const value: AuthContextType = {
-    isAuthenticated,
-    activeCodes,
-    authenticate,
-    logout,
-    toggleFavorite,
-    deleteCode,
-    refreshCodes,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ isAuthenticated: state.isAuthenticated, activeCode: state.activeCode, authenticate, logout, getTimeRemaining }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
-export function useAuth(): AuthContextType {
+export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error("useAuth must be used within AuthProvider");
+    throw new Error('useAuth must be used within AuthProvider');
   }
   return context;
 }
