@@ -15,24 +15,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const STORAGE_KEY = "abn_homs_active_codes";
-const AUTH_KEY = "abn_homs_authenticated";
-const AUTH_EXPIRY_KEY = "abn_homs_auth_expiry";
-
-// Simulated database of valid codes (in real app, this comes from server)
-const VALID_CODES_DB = new Set<string>([
-  "123456",
-  "654321",
-  "111111",
-  "222222",
-  "333333",
-  "444444",
-  "555555",
-  "666666",
-  "777777",
-  "888888",
-  "999999",
-  "000000",
-]);
+const API_URL = "http://localhost:3000"; // Server API URL
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -93,6 +76,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Fetch valid codes from server
+  const fetchValidCodes = async (): Promise<Set<string>> => {
+    try {
+      const response = await fetch(`${API_URL}/api/codes/valid`);
+      if (response.ok) {
+        const data = await response.json();
+        return new Set(data.codes || []);
+      }
+    } catch (error) {
+      console.error("Failed to fetch valid codes from server:", error);
+    }
+    return new Set();
+  };
+
   const authenticate = async (code: string): Promise<boolean> => {
     try {
       // Validate code format
@@ -100,13 +97,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
-      // Check if code exists in database
-      if (!VALID_CODES_DB.has(code)) {
-        console.log("Code not found in database:", code);
+      // Fetch valid codes from server
+      const validCodesFromServer = await fetchValidCodes();
+
+      // Check if code exists in server database
+      if (!validCodesFromServer.has(code)) {
+        console.log("Code not found in server database:", code);
         return false;
       }
 
-      // Check if code is already used
+      // Check if code is already used locally
       const alreadyUsed = activeCodes.some((c) => c.code === code);
       if (alreadyUsed) {
         console.log("Code already used:", code);
@@ -120,6 +120,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       setActiveCodes(updated);
       setIsAuthenticated(true);
+
+      // Mark code as used on server
+      try {
+        await fetch(`${API_URL}/api/codes/use`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code }),
+        });
+      } catch (error) {
+        console.error("Failed to mark code as used on server:", error);
+      }
 
       return true;
     } catch (error) {

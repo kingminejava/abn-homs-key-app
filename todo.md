@@ -43,11 +43,11 @@
 
 ## In Progress
 
-- [x] Verify code from database (not random codes)
-- [x] Create main app screen after successful authentication
-- [x] Show error if code is invalid or doesn't exist
-- [x] Add logout/clear code functionality
-- [x] Prevent app access without valid code from database
+- [x] Connect app to website database
+- [x] Sync codes between website and app
+- [x] Update website to generate codes in database
+- [x] Test code generation from website
+- [x] Verify app reads codes from website database
 
 ## Completed
 

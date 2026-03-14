@@ -1,3 +1,4 @@
+import { eq, and, gt } from "drizzle-orm";
 import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -20,6 +21,35 @@ export const appRouter = router({
 
   codes: router({
     getActive: publicProcedure.query(() => db.getActiveCodes()),
+
+    getValidCodes: publicProcedure.query(async () => {
+      const codes = await db.getActiveCodes();
+      return codes.map((c) => c.code);
+    }),
+
+    validateCode: publicProcedure
+      .input(z.object({ code: z.string() }))
+      .query(async ({ input }) => {
+        const codeData = await db.getCodeByValue(input.code);
+        if (!codeData) return { valid: false };
+        const now = new Date();
+        const isValid = codeData.isActive === 1 && codeData.expiresAt > now;
+        return { valid: isValid, code: codeData };
+      }),
+
+    useCode: publicProcedure
+      .input(z.object({ code: z.string() }))
+      .mutation(async ({ input }) => {
+        const codeData = await db.getCodeByValue(input.code);
+        if (!codeData) return { success: false, message: "Code not found" };
+        const now = new Date();
+        if (codeData.isActive === 0 || codeData.expiresAt <= now) {
+          return { success: false, message: "Code is not valid" };
+        }
+        // Mark code as used
+        await db.activateCode(codeData.id, 0);
+        return { success: true, message: "Code activated" };
+      }),
 
     getMyCreated: protectedProcedure.query(({ ctx }) =>
       db.getUserCreatedCodes(ctx.user.id)
