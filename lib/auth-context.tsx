@@ -15,7 +15,8 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const STORAGE_KEY = "abn_homs_active_codes";
-const VALID_CODES_STORAGE_KEY = "abn_homs_valid_codes"; // Codes from website
+// Use the EXACT same key as the website for code generation
+const VALID_CODES_STORAGE_KEY = "abn_homs_generated_codes";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -76,32 +77,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Get valid codes from local storage (from website)
-  const getValidCodes = async (): Promise<Set<string>> => {
+  // Get valid codes from the SAME storage as website
+  const getValidCodes = async (): Promise<any[]> => {
     try {
       const stored = await AsyncStorage.getItem(VALID_CODES_STORAGE_KEY);
       if (stored) {
         const codes = JSON.parse(stored);
-        return new Set(codes.map((c: any) => c.code));
+        console.log("Valid codes found:", codes);
+        return codes;
       }
     } catch (error) {
       console.error("Failed to get valid codes:", error);
     }
-    return new Set();
+    return [];
   };
 
   const authenticate = async (code: string): Promise<boolean> => {
     try {
       // Validate code format
       if (!/^\d{6}$/.test(code)) {
+        console.log("Invalid code format");
         return false;
       }
 
-      // Get valid codes from storage
-      const validCodesFromStorage = await getValidCodes();
+      // Get valid codes from storage (from website)
+      const validCodesArray = await getValidCodes();
+      
+      if (!validCodesArray || validCodesArray.length === 0) {
+        console.log("No valid codes found in storage");
+        return false;
+      }
 
       // Check if code exists in valid codes
-      if (!validCodesFromStorage.has(code)) {
+      const codeExists = validCodesArray.some((c: any) => c.code === code);
+      if (!codeExists) {
         console.log("Code not found in valid codes:", code);
         return false;
       }
@@ -121,6 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setActiveCodes(updated);
       setIsAuthenticated(true);
 
+      console.log("Authentication successful:", code);
       return true;
     } catch (error) {
       console.error("Authentication failed:", error);
