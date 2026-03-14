@@ -55,9 +55,9 @@ export default function HomeScreen() {
   const handleGetKey = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
-      await WebBrowser.openBrowserAsync("https://t.me/ABN_KING_HOMS");
+      await WebBrowser.openBrowserAsync("https://t.me/ABN_KIGN_HOMS");
     } catch (error) {
-      setError("Failed to open Telegram. Please visit t.me/ABN_KING_HOMS manually.");
+      setError("Failed to open Telegram. Please visit t.me/ABN_KIGN_HOMS manually.");
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
   };

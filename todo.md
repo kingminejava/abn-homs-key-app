@@ -43,11 +43,11 @@
 
 ## In Progress
 
-- [x] Connect app to website database
-- [x] Sync codes between website and app
-- [x] Update website to generate codes in database
-- [x] Test code generation from website
-- [x] Verify app reads codes from website database
+- [x] Only accept codes from website (validate against generated codes)
+- [x] Remove App Main, Codes, Admin tabs - keep only Home
+- [x] After authentication, show main app (NetWing)
+- [x] Update Telegram link to t.me/ABN_KIGN_HOMS
+- [x] Hide tab navigation after authentication
 
 ## Completed
 

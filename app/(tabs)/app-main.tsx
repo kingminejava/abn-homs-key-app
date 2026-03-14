@@ -36,17 +36,17 @@ export default function AppMainScreen() {
           {/* Header */}
           <View className="mb-8">
             <Text className="text-4xl font-bold text-foreground mb-2">
-              Welcome
+              NetWing
             </Text>
             <Text className="text-lg text-muted">
-              ABN.HOMS Application
+              Your Application
             </Text>
           </View>
 
           {/* Status Card */}
-          <View className="bg-green-900 bg-opacity-20 border border-green-500 rounded-2xl p-6 mb-8">
-            <Text className="text-green-400 font-bold text-lg mb-2">
-              ✓ App Unlocked
+          <View className="bg-blue-900 bg-opacity-20 border border-blue-500 rounded-2xl p-6 mb-8">
+            <Text className="text-blue-400 font-bold text-lg mb-2">
+              ✓ Application Active
             </Text>
             <Text className="text-green-300 text-sm">
               Your application is now active and ready to use.
