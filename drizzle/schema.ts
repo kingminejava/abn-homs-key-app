@@ -25,4 +25,17 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+// Activation codes table
+export const activationCodes = mysqlTable("activation_codes", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 6 }).notNull().unique(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  isActive: int("isActive").default(1).notNull(),
+  usedBy: int("usedBy"),
+  usedAt: timestamp("usedAt"),
+  createdByUserId: int("createdByUserId").notNull(),
+});
+
+export type ActivationCode = typeof activationCodes.$inferSelect;
+export type InsertActivationCode = typeof activationCodes.$inferInsert;

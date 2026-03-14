@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, gt, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, activationCodes, InsertActivationCode } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,115 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+/**
+ * Activation Code Functions
+ */
+
+export async function createActivationCode(data: InsertActivationCode) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(activationCodes).values(data);
+  return data.code;
+}
+
+export async function createMultipleActivationCodes(
+  codes: string[],
+  expiresAt: Date,
+  createdByUserId: number
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const values = codes.map((code) => ({
+    code,
+    expiresAt,
+    createdByUserId,
+    isActive: 1,
+  }));
+
+  await db.insert(activationCodes).values(values);
+  return codes;
+}
+
+export async function getActiveCodes() {
+  const db = await getDb();
+  if (!db) return [];
+
+  const now = new Date();
+  return db
+    .select()
+    .from(activationCodes)
+    .where(
+      and(
+        eq(activationCodes.isActive, 1),
+        gt(activationCodes.expiresAt, now)
+      )
+    );
+}
+
+export async function getUserCreatedCodes(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db
+    .select()
+    .from(activationCodes)
+    .where(eq(activationCodes.createdByUserId, userId));
+}
+
+export async function getCodeByValue(code: string) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db
+    .select()
+    .from(activationCodes)
+    .where(eq(activationCodes.code, code));
+
+  return result[0] || null;
+}
+
+export async function activateCode(codeId: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db
+    .update(activationCodes)
+    .set({
+      usedBy: userId,
+      usedAt: new Date(),
+      isActive: 0,
+    })
+    .where(eq(activationCodes.id, codeId));
+}
+
+export async function deleteCode(codeId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.delete(activationCodes).where(eq(activationCodes.id, codeId));
+}
+
+export async function getCodeStatistics() {
+  const db = await getDb();
+  if (!db)
+    return {
+      total: 0,
+      active: 0,
+      used: 0,
+      expired: 0,
+    };
+
+  const all = await db.select().from(activationCodes);
+  const now = new Date();
+
+  const stats = {
+    total: all.length,
+    active: all.filter((c) => c.isActive === 1 && c.expiresAt > now).length,
+    used: all.filter((c) => c.usedBy !== null).length,
+    expired: all.filter((c) => c.expiresAt <= now).length,
+  };
+
+  return stats;
+}
