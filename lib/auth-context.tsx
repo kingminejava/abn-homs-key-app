@@ -15,7 +15,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const STORAGE_KEY = "abn_homs_active_codes";
-const API_URL = "http://localhost:3000"; // Server API URL
+const VALID_CODES_STORAGE_KEY = "abn_homs_valid_codes"; // Codes from website
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -76,16 +76,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Fetch valid codes from server
-  const fetchValidCodes = async (): Promise<Set<string>> => {
+  // Get valid codes from local storage (from website)
+  const getValidCodes = async (): Promise<Set<string>> => {
     try {
-      const response = await fetch(`${API_URL}/api/codes/valid`);
-      if (response.ok) {
-        const data = await response.json();
-        return new Set(data.codes || []);
+      const stored = await AsyncStorage.getItem(VALID_CODES_STORAGE_KEY);
+      if (stored) {
+        const codes = JSON.parse(stored);
+        return new Set(codes.map((c: any) => c.code));
       }
     } catch (error) {
-      console.error("Failed to fetch valid codes from server:", error);
+      console.error("Failed to get valid codes:", error);
     }
     return new Set();
   };
@@ -97,12 +97,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
-      // Fetch valid codes from server
-      const validCodesFromServer = await fetchValidCodes();
+      // Get valid codes from storage
+      const validCodesFromStorage = await getValidCodes();
 
-      // Check if code exists in server database
-      if (!validCodesFromServer.has(code)) {
-        console.log("Code not found in server database:", code);
+      // Check if code exists in valid codes
+      if (!validCodesFromStorage.has(code)) {
+        console.log("Code not found in valid codes:", code);
         return false;
       }
 
@@ -120,17 +120,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       setActiveCodes(updated);
       setIsAuthenticated(true);
-
-      // Mark code as used on server
-      try {
-        await fetch(`${API_URL}/api/codes/use`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code }),
-        });
-      } catch (error) {
-        console.error("Failed to mark code as used on server:", error);
-      }
 
       return true;
     } catch (error) {
