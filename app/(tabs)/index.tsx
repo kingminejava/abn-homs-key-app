@@ -1,6 +1,7 @@
 import { ScrollView, Text, View, TextInput, Pressable, ActivityIndicator, Alert } from "react-native";
 import { useState } from "react";
 import { useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import * as Haptics from "expo-haptics";
 import { ScreenContainer } from "@/components/screen-container";
 import { useAuth } from "@/lib/auth-context";
@@ -45,9 +46,14 @@ export default function HomeScreen() {
     }
   };
 
-  const handleGetKey = () => {
+  const handleGetKey = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push("/(tabs)/admin");
+    try {
+      await WebBrowser.openBrowserAsync("https://t.me/ABN_KING_HOMS");
+    } catch (error) {
+      setError("Failed to open Telegram. Please visit t.me/ABN_KING_HOMS manually.");
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    }
   };
 
   return (
@@ -120,9 +126,9 @@ export default function HomeScreen() {
               ]}
             >
               <View className="bg-primary rounded-2xl py-4 px-6 items-center">
-                <Text className="text-background font-bold text-lg">
-                  Get Key
-                </Text>
+              <Text className="text-background font-bold text-lg">
+                📱 Get Key on Telegram
+              </Text>
               </View>
             </Pressable>
 

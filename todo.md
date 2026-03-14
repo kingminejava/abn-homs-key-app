@@ -41,6 +41,12 @@
 - [x] Create app logo/branding
 - [x] Update app configuration
 
+## In Progress
+
+- [x] Integrate Telegram bot link for code generation (t.me/ABN_KING_HOMS)
+- [x] Update Get Key button to open Telegram link
+- [x] Remove admin tab from navigation
+
 ## Completed
 
 - [x] Project initialization with Expo SDK 54
