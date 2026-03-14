@@ -1,6 +1,5 @@
-import { ScrollView, Text, View, TextInput, Pressable, ActivityIndicator, Alert } from "react-native";
+import { ScrollView, View, Text, TextInput, Pressable } from "react-native";
 import { useState } from "react";
-import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import * as Haptics from "expo-haptics";
 import { ScreenContainer } from "@/components/screen-container";
@@ -9,12 +8,12 @@ import { validateCodeFormat } from "@/lib/code-utils";
 import { LockIcon } from "@/components/ui/lock-icon";
 
 export default function HomeScreen() {
-  const router = useRouter();
   const { authenticate, isAuthenticated } = useAuth();
   const [code, setCode] = useState("");
   const [showCode, setShowCode] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   const handleAuthenticate = async () => {
     if (!validateCodeFormat(code)) {
@@ -25,15 +24,18 @@ export default function HomeScreen() {
 
     setIsLoading(true);
     setError("");
+    setSuccessMessage("");
 
     try {
       const success = await authenticate(code);
 
       if (success) {
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setSuccessMessage("✓ Code activated! App unlocked for 7 days.");
         setCode("");
-        // Navigate to active codes screen
-        router.push("/(tabs)/codes");
+        setTimeout(() => {
+          setSuccessMessage("");
+        }, 3000);
       } else {
         setError("Invalid code. Please try again.");
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -80,6 +82,18 @@ export default function HomeScreen() {
             </Text>
           </View>
 
+          {/* Status Message */}
+          {isAuthenticated && (
+            <View className="bg-green-900 bg-opacity-20 border border-green-500 rounded-lg p-4 mb-6">
+              <Text className="text-green-400 text-center font-semibold">
+                ✓ App Unlocked
+              </Text>
+              <Text className="text-green-300 text-center text-sm mt-1">
+                Valid for 7 days
+              </Text>
+            </View>
+          )}
+
           {/* Code Input Section */}
           <View className="mb-8">
             <View className="bg-surface rounded-2xl p-4 flex-row items-center">
@@ -92,6 +106,7 @@ export default function HomeScreen() {
                 keyboardType="number-pad"
                 maxLength={6}
                 className="flex-1 text-white text-lg font-semibold"
+                editable={!isLoading}
               />
               <Pressable
                 onPress={() => setShowCode(!showCode)}
@@ -99,67 +114,60 @@ export default function HomeScreen() {
                   { opacity: pressed ? 0.6 : 1 },
                 ]}
               >
-                <Text className="text-primary text-2xl">
-                  {showCode ? "👁" : "🔒"}
-                </Text>
+                <Text className="text-2xl">{showCode ? "👁️" : "🔒"}</Text>
               </Pressable>
             </View>
-
-            {error && (
-              <Text className="text-error text-sm mt-3 text-center">
-                {error}
-              </Text>
-            )}
           </View>
 
-          {/* Buttons Section */}
-          <View className="gap-3 mb-12">
-            {/* Get Key Button */}
-            <Pressable
-              onPress={handleGetKey}
-              disabled={isLoading}
-              style={({ pressed }) => [
-                {
-                  opacity: pressed ? 0.85 : 1,
-                  transform: [{ scale: pressed ? 0.97 : 1 }],
-                },
-              ]}
-            >
-              <View className="bg-primary rounded-2xl py-4 px-6 items-center">
-              <Text className="text-background font-bold text-lg">
-                📱 Get Key on Telegram
-              </Text>
-              </View>
-            </Pressable>
+          {/* Error Message */}
+          {error && (
+            <View className="bg-red-900 bg-opacity-20 border border-red-500 rounded-lg p-3 mb-6">
+              <Text className="text-red-400 text-center text-sm">{error}</Text>
+            </View>
+          )}
 
-            {/* Authenticate Button */}
-            <Pressable
-              onPress={handleAuthenticate}
-              disabled={isLoading || !code}
-              style={({ pressed }) => [
-                {
-                  opacity: pressed && !isLoading ? 0.85 : isLoading ? 0.6 : 1,
-                  transform: [{ scale: pressed && !isLoading ? 0.97 : 1 }],
-                },
-              ]}
-            >
-              <View className="bg-surface border border-primary rounded-2xl py-4 px-6 items-center flex-row justify-center gap-2">
-                {isLoading ? (
-                  <ActivityIndicator color="#4a9eff" />
-                ) : null}
-                <Text className="text-foreground font-bold text-lg">
-                  {isLoading ? "Authenticating..." : "Authenticate"}
-                </Text>
-              </View>
-            </Pressable>
-          </View>
+          {/* Success Message */}
+          {successMessage && (
+            <View className="bg-green-900 bg-opacity-20 border border-green-500 rounded-lg p-3 mb-6">
+              <Text className="text-green-400 text-center text-sm">{successMessage}</Text>
+            </View>
+          )}
+
+          {/* Get Key Button */}
+          <Pressable
+            onPress={handleGetKey}
+            style={({ pressed }) => [
+              { opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+            ]}
+            className="bg-primary rounded-2xl py-4 px-6 mb-4"
+          >
+            <Text className="text-white text-center font-bold text-lg">
+              🔑 Get Key on Telegram
+            </Text>
+          </Pressable>
+
+          {/* Authenticate Button */}
+          <Pressable
+            onPress={handleAuthenticate}
+            disabled={isLoading || code.length !== 6}
+            style={({ pressed }) => [
+              { opacity: pressed && !isLoading ? 0.8 : 1, transform: [{ scale: pressed && !isLoading ? 0.98 : 1 }] },
+            ]}
+            className={`rounded-2xl py-4 px-6 mb-12 border-2 ${
+              code.length === 6 ? "border-primary" : "border-border"
+            }`}
+          >
+            <Text className={`text-center font-bold text-lg ${
+              code.length === 6 ? "text-primary" : "text-muted"
+            }`}>
+              {isLoading ? "Verifying..." : "Authenticate"}
+            </Text>
+          </Pressable>
 
           {/* Contact Info */}
-          <View className="items-center mt-auto pt-8 border-t border-border">
+          <View className="items-center">
             <Text className="text-muted text-sm mb-2">Need Help?</Text>
-            <Text className="text-primary font-semibold text-base">
-              +905516453111
-            </Text>
+            <Text className="text-primary font-semibold text-lg">+905516453111</Text>
           </View>
         </View>
       </ScrollView>

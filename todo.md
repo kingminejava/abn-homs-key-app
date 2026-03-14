@@ -43,9 +43,10 @@
 
 ## In Progress
 
-- [x] Integrate Telegram bot link for code generation (t.me/ABN_KING_HOMS)
-- [x] Update Get Key button to open Telegram link
-- [x] Remove admin tab from navigation
+- [x] Remove Codes and Admin tabs - keep only Home
+- [x] Lock app until valid code is entered
+- [x] After code validation, unlock for 7 days
+- [x] Prevent app from opening without valid active code
 
 ## Completed
 
