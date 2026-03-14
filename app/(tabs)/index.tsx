@@ -1,45 +1,159 @@
-import { ScrollView, Text, View, TouchableOpacity } from "react-native";
-
+import { ScrollView, Text, View, TextInput, Pressable, ActivityIndicator, Alert } from "react-native";
+import { useState } from "react";
+import { useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
 import { ScreenContainer } from "@/components/screen-container";
+import { useAuth } from "@/lib/auth-context";
+import { validateCodeFormat } from "@/lib/code-utils";
+import { LockIcon } from "@/components/ui/lock-icon";
 
-/**
- * Home Screen - NativeWind Example
- *
- * This template uses NativeWind (Tailwind CSS for React Native).
- * You can use familiar Tailwind classes directly in className props.
- *
- * Key patterns:
- * - Use `className` instead of `style` for most styling
- * - Theme colors: use tokens directly (bg-background, text-foreground, bg-primary, etc.); no dark: prefix needed
- * - Responsive: standard Tailwind breakpoints work on web
- * - Custom colors defined in tailwind.config.js
- */
 export default function HomeScreen() {
+  const router = useRouter();
+  const { authenticate, isAuthenticated } = useAuth();
+  const [code, setCode] = useState("");
+  const [showCode, setShowCode] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleAuthenticate = async () => {
+    if (!validateCodeFormat(code)) {
+      setError("Please enter a valid 6-digit code");
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      return;
+    }
+
+    setIsLoading(true);
+    setError("");
+
+    try {
+      const success = await authenticate(code);
+
+      if (success) {
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setCode("");
+        // Navigate to active codes screen
+        router.push("/(tabs)/codes");
+      } else {
+        setError("Invalid code. Please try again.");
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
+    } catch (err) {
+      setError("Authentication failed. Please try again.");
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGetKey = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push("/(tabs)/admin");
+  };
+
   return (
-    <ScreenContainer className="p-6">
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View className="flex-1 gap-8">
-          {/* Hero Section */}
-          <View className="items-center gap-2">
-            <Text className="text-4xl font-bold text-foreground">Welcome</Text>
-            <Text className="text-base text-muted text-center">
-              Edit app/(tabs)/index.tsx to get started
+    <ScreenContainer className="bg-background">
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="flex-1 justify-center px-6 py-8">
+          {/* Lock Icon */}
+          <View className="items-center mb-8">
+            <View className="w-24 h-24 bg-surface rounded-3xl items-center justify-center mb-6">
+              <LockIcon size={56} />
+            </View>
+          </View>
+
+          {/* App Title */}
+          <View className="items-center mb-12">
+            <Text className="text-4xl font-bold text-foreground mb-2">
+              Welcome
+            </Text>
+            <Text className="text-2xl font-semibold text-primary">
+              ABN.HOMS
             </Text>
           </View>
 
-          {/* Example Card */}
-          <View className="w-full max-w-sm self-center bg-surface rounded-2xl p-6 shadow-sm border border-border">
-            <Text className="text-lg font-semibold text-foreground mb-2">NativeWind Ready</Text>
-            <Text className="text-sm text-muted leading-relaxed">
-              Use Tailwind CSS classes directly in your React Native components.
-            </Text>
+          {/* Code Input Section */}
+          <View className="mb-8">
+            <View className="bg-surface rounded-2xl p-4 flex-row items-center">
+              <TextInput
+                placeholder="Enter Your Key"
+                placeholderTextColor="#a0a0a0"
+                value={code}
+                onChangeText={setCode}
+                secureTextEntry={!showCode}
+                keyboardType="number-pad"
+                maxLength={6}
+                className="flex-1 text-white text-lg font-semibold"
+              />
+              <Pressable
+                onPress={() => setShowCode(!showCode)}
+                style={({ pressed }) => [
+                  { opacity: pressed ? 0.6 : 1 },
+                ]}
+              >
+                <Text className="text-primary text-2xl">
+                  {showCode ? "👁" : "🔒"}
+                </Text>
+              </Pressable>
+            </View>
+
+            {error && (
+              <Text className="text-error text-sm mt-3 text-center">
+                {error}
+              </Text>
+            )}
           </View>
 
-          {/* Example Button */}
-          <View className="items-center">
-            <TouchableOpacity className="bg-primary px-6 py-3 rounded-full active:opacity-80">
-              <Text className="text-background font-semibold">Get Started</Text>
-            </TouchableOpacity>
+          {/* Buttons Section */}
+          <View className="gap-3 mb-12">
+            {/* Get Key Button */}
+            <Pressable
+              onPress={handleGetKey}
+              disabled={isLoading}
+              style={({ pressed }) => [
+                {
+                  opacity: pressed ? 0.85 : 1,
+                  transform: [{ scale: pressed ? 0.97 : 1 }],
+                },
+              ]}
+            >
+              <View className="bg-primary rounded-2xl py-4 px-6 items-center">
+                <Text className="text-background font-bold text-lg">
+                  Get Key
+                </Text>
+              </View>
+            </Pressable>
+
+            {/* Authenticate Button */}
+            <Pressable
+              onPress={handleAuthenticate}
+              disabled={isLoading || !code}
+              style={({ pressed }) => [
+                {
+                  opacity: pressed && !isLoading ? 0.85 : isLoading ? 0.6 : 1,
+                  transform: [{ scale: pressed && !isLoading ? 0.97 : 1 }],
+                },
+              ]}
+            >
+              <View className="bg-surface border border-primary rounded-2xl py-4 px-6 items-center flex-row justify-center gap-2">
+                {isLoading ? (
+                  <ActivityIndicator color="#4a9eff" />
+                ) : null}
+                <Text className="text-foreground font-bold text-lg">
+                  {isLoading ? "Authenticating..." : "Authenticate"}
+                </Text>
+              </View>
+            </Pressable>
+          </View>
+
+          {/* Contact Info */}
+          <View className="items-center mt-auto pt-8 border-t border-border">
+            <Text className="text-muted text-sm mb-2">Need Help?</Text>
+            <Text className="text-primary font-semibold text-base">
+              +905516453111
+            </Text>
           </View>
         </View>
       </ScrollView>
