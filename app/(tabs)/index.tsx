@@ -6,14 +6,20 @@ import { ScreenContainer } from "@/components/screen-container";
 import { useAuth } from "@/lib/auth-context";
 import { validateCodeFormat } from "@/lib/code-utils";
 import { LockIcon } from "@/components/ui/lock-icon";
+import AppMainScreen from "./app-main";
 
 export default function HomeScreen() {
-  const { authenticate, isAuthenticated } = useAuth();
+  const { authenticate, isAuthenticated, logout } = useAuth();
   const [code, setCode] = useState("");
   const [showCode, setShowCode] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  // If authenticated, show the main app screen
+  if (isAuthenticated) {
+    return <AppMainScreen />;
+  }
 
   const handleAuthenticate = async () => {
     if (!validateCodeFormat(code)) {
@@ -31,13 +37,11 @@ export default function HomeScreen() {
 
       if (success) {
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setSuccessMessage("✓ Code activated! App unlocked for 7 days.");
+        setSuccessMessage("✓ Code activated! Opening app...");
         setCode("");
-        setTimeout(() => {
-          setSuccessMessage("");
-        }, 3000);
+        // App will automatically show main screen due to isAuthenticated state change
       } else {
-        setError("Invalid code. Please try again.");
+        setError("❌ Invalid code. Code not found or already used.");
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       }
     } catch (err) {
@@ -81,18 +85,6 @@ export default function HomeScreen() {
               ABN.HOMS
             </Text>
           </View>
-
-          {/* Status Message */}
-          {isAuthenticated && (
-            <View className="bg-green-900 bg-opacity-20 border border-green-500 rounded-lg p-4 mb-6">
-              <Text className="text-green-400 text-center font-semibold">
-                ✓ App Unlocked
-              </Text>
-              <Text className="text-green-300 text-center text-sm mt-1">
-                Valid for 7 days
-              </Text>
-            </View>
-          )}
 
           {/* Code Input Section */}
           <View className="mb-8">

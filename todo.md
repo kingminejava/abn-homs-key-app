@@ -43,10 +43,11 @@
 
 ## In Progress
 
-- [x] Remove Codes and Admin tabs - keep only Home
-- [x] Lock app until valid code is entered
-- [x] After code validation, unlock for 7 days
-- [x] Prevent app from opening without valid active code
+- [x] Verify code from database (not random codes)
+- [x] Create main app screen after successful authentication
+- [x] Show error if code is invalid or doesn't exist
+- [x] Add logout/clear code functionality
+- [x] Prevent app access without valid code from database
 
 ## Completed
 

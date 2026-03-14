@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivationCode, createActivationCode, isCodeValid } from "./code-utils";
 
@@ -17,6 +17,22 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const STORAGE_KEY = "abn_homs_active_codes";
 const AUTH_KEY = "abn_homs_authenticated";
 const AUTH_EXPIRY_KEY = "abn_homs_auth_expiry";
+
+// Simulated database of valid codes (in real app, this comes from server)
+const VALID_CODES_DB = new Set<string>([
+  "123456",
+  "654321",
+  "111111",
+  "222222",
+  "333333",
+  "444444",
+  "555555",
+  "666666",
+  "777777",
+  "888888",
+  "999999",
+  "000000",
+]);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -79,12 +95,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const authenticate = async (code: string): Promise<boolean> => {
     try {
-      // In a real app, you would validate the code against a server
-      // For now, we'll accept any 6-digit code
+      // Validate code format
       if (!/^\d{6}$/.test(code)) {
         return false;
       }
 
+      // Check if code exists in database
+      if (!VALID_CODES_DB.has(code)) {
+        console.log("Code not found in database:", code);
+        return false;
+      }
+
+      // Check if code is already used
+      const alreadyUsed = activeCodes.some((c) => c.code === code);
+      if (alreadyUsed) {
+        console.log("Code already used:", code);
+        return false;
+      }
+
+      // Create new activation code
       const newCode = createActivationCode(code);
       const updated = [...activeCodes, newCode];
 
@@ -149,7 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
+export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error("useAuth must be used within AuthProvider");
