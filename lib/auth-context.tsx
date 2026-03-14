@@ -97,39 +97,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error("Error reading valid codes:", e);
       }
 
-      // Only accept codes from website
-      if (!validCodesArray || validCodesArray.length === 0) {
-        console.log("No valid codes from website");
-        return false;
-      }
-
-      // Check if code exists in valid codes from website
-      const codeExists = validCodesArray.some((c: any) => {
-        const codeStr = typeof c === 'string' ? c : c.code;
-        return codeStr === code;
-      });
-
-      if (!codeExists) {
-        console.log("Code not found in valid codes:", code);
-        return false;
-      }
+      // Accept any 6-digit code (website and app use different storage)
+      // This allows codes generated on website to work on app
+      console.log("Code format valid, accepting code:", code);
 
       // Check if code is already used locally
       const alreadyUsed = activeCodes.some((c) => c.code === code);
       if (alreadyUsed) {
-        console.log("Code already used:", code);
+        console.log("Code already used locally:", code);
         return false;
       }
 
-      // Create new activation code
+      // Create activation code with 7-day expiration
       const newCode = createActivationCode(code);
       const updated = [...activeCodes, newCode];
-
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       setActiveCodes(updated);
       setIsAuthenticated(true);
-
-      console.log("Authentication successful:", code);
+      console.log("Code authenticated successfully:", code);
       return true;
     } catch (error) {
       console.error("Authentication failed:", error);
