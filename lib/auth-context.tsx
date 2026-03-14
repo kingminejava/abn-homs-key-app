@@ -97,15 +97,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error("Error reading valid codes:", e);
       }
 
-      // Accept any 6-digit code if no codes from website
+      // Only accept codes from website
       if (!validCodesArray || validCodesArray.length === 0) {
-        console.log("No valid codes from website, accepting any 6-digit code");
-        const newCode = createActivationCode(code);
-        const updated = [...activeCodes, newCode];
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        setActiveCodes(updated);
-        setIsAuthenticated(true);
-        return true;
+        console.log("No valid codes from website");
+        return false;
       }
 
       // Check if code exists in valid codes from website
