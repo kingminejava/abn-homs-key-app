@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABN.HOMS - إدارة الأكواد</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0a7ea4 0%, #0d47a1 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #0a7ea4;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input[type="number"],
+        input[type="password"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #0a7ea4;
+            box-shadow: 0 0 0 3px rgba(10, 126, 164, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #0a7ea4;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #086a8f;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(10, 126, 164, 0.2);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .codes-list {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .code-item {
+            background: white;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #e0e0e0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .code-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0a7ea4;
+            letter-spacing: 2px;
+        }
+
+        .code-status {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .code-status.used {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .code-status.expired {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .message {
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .message.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+            display: block;
+        }
+
+        .message.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+            display: block;
+        }
+
+        .message.info {
+            background: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #bbdefb;
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #0a7ea4;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #0a7ea4 0%, #086a8f 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 ABN.HOMS</h1>
+            <p>إدارة أكواد التفعيل</p>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <!-- Authentication Section -->
+        <div id="authSection" class="section">
+            <div class="section-title">تسجيل الدخول</div>
+            <div class="form-group">
+                <label for="adminPassword">كلمة المرور</label>
+                <input type="password" id="adminPassword" placeholder="أدخل كلمة المرور">
+            </div>
+            <button class="btn-primary" onclick="authenticate()">دخول</button>
+        </div>
+
+        <!-- Admin Panel -->
+        <div id="adminPanel" style="display: none;">
+            <!-- Statistics -->
+            <div class="section">
+                <div class="section-title">الإحصائيات</div>
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalCodes">0</div>
+                        <div class="stat-label">إجمالي الأكواد</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="activeCodes">0</div>
+                        <div class="stat-label">أكواد نشطة</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="usedCodes">0</div>
+                        <div class="stat-label">أكواد مستخدمة</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="expiredCodes">0</div>
+                        <div class="stat-label">أكواد منتهية</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Generate Codes Section -->
+            <div class="section">
+                <div class="section-title">توليد أكواد جديدة</div>
+                <div class="form-group">
+                    <label for="codeCount">عدد الأكواد</label>
+                    <input type="number" id="codeCount" min="1" max="100" value="10" placeholder="أدخل عدد الأكواد">
+                </div>
+                <div class="button-group">
+                    <button class="btn-primary" onclick="generateCodes()">توليد الأكواد</button>
+                    <button class="btn-secondary" onclick="logout()">تسجيل الخروج</button>
+                </div>
+            </div>
+
+            <!-- Codes List Section -->
+            <div class="section">
+                <div class="section-title">الأكواد النشطة</div>
+                <div id="loadingCodes" class="loading">
+                    <div class="spinner"></div>
+                </div>
+                <div id="codesList" class="codes-list">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <p>لا توجد أكواد حالياً</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/trpc';
+        const ADMIN_PASSWORD = 'admin123'; // يجب تغييره في الإنتاج
+
+        function showMessage(text, type = 'info') {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `message ${type}`;
+            setTimeout(() => {
+                messageEl.className = 'message';
+            }, 5000);
+        }
+
+        function authenticate() {
+            const password = document.getElementById('adminPassword').value;
+            if (password === ADMIN_PASSWORD) {
+                document.getElementById('authSection').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                showMessage('تم تسجيل الدخول بنجاح', 'success');
+                loadStats();
+                loadCodes();
+            } else {
+                showMessage('كلمة المرور غير صحيحة', 'error');
+            }
+        }
+
+        function logout() {
+            document.getElementById('authSection').style.display = 'block';
+            document.getElementById('adminPanel').style.display = 'none';
+            document.getElementById('adminPassword').value = '';
+            showMessage('تم تسجيل الخروج', 'info');
+        }
+
+        async function generateCodes() {
+            const count = parseInt(document.getElementById('codeCount').value);
+            if (count < 1 || count > 100) {
+                showMessage('أدخل عدد صحيح بين 1 و 100', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/codes.generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        json: { count },
+                    }),
+                });
+
+                const data = await response.json();
+                if (data.result?.data?.success) {
+                    showMessage(`تم توليد ${count} أكواد بنجاح`, 'success');
+                    document.getElementById('codeCount').value = '10';
+                    loadStats();
+                    loadCodes();
+                } else {
+                    showMessage('حدث خطأ في توليد الأكواد', 'error');
+                }
+            } catch (error) {
+                console.error('Error generating codes:', error);
+                showMessage('خطأ في الاتصال بالسيرفر', 'error');
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_URL}/codes.getStats`);
+                const data = await response.json();
+                const stats = data.result?.data;
+                
+                if (stats) {
+                    document.getElementById('totalCodes').textContent = stats.total;
+                    document.getElementById('activeCodes').textContent = stats.active;
+                    document.getElementById('usedCodes').textContent = stats.used;
+                    document.getElementById('expiredCodes').textContent = stats.expired;
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function loadCodes() {
+            document.getElementById('loadingCodes').style.display = 'block';
+            try {
+                const response = await fetch(`${API_URL}/codes.getActive`);
+                const data = await response.json();
+                const codes = data.result?.data || [];
+
+                const codesList = document.getElementById('codesList');
+                if (codes.length === 0) {
+                    codesList.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📋</div>
+                            <p>لا توجد أكواد نشطة</p>
+                        </div>
+                    `;
+                } else {
+                    codesList.innerHTML = codes.map(code => {
+                        const status = code.usedBy ? 'مستخدم' : 'نشط';
+                        const statusClass = code.usedBy ? 'used' : '';
+                        const expiryDate = new Date(code.expiresAt).toLocaleDateString('ar-SA');
+                        return `
+                            <div class="code-item">
+                                <div>
+                                    <div class="code-value">${code.code}</div>
+                                    <div style="font-size: 12px; color: #999; margin-top: 4px;">ينتهي: ${expiryDate}</div>
+                                </div>
+                                <div class="code-status ${statusClass}">${status}</div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            } catch (error) {
+                console.error('Error loading codes:', error);
+                showMessage('خطأ في تحميل الأكواد', 'error');
+            } finally {
+                document.getElementById('loadingCodes').style.display = 'none';
+            }
+        }
+
+        // Refresh codes every 10 seconds
+        setInterval(() => {
+            if (document.getElementById('adminPanel').style.display !== 'none') {
+                loadStats();
+                loadCodes();
+            }
+        }, 10000);
+    </script>
+</body>
+</html>
