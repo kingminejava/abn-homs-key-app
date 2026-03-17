@@ -55,13 +55,13 @@ export const appRouter = router({
       db.getUserCreatedCodes(ctx.user.id)
     ),
 
-    generate: protectedProcedure
+    generate: publicProcedure
       .input(
         z.object({
           count: z.number().min(1).max(100),
         })
       )
-      .mutation(async ({ ctx, input }) => {
+      .mutation(async ({ input }) => {
         const codes: string[] = [];
         const usedCodes = new Set<string>();
 
@@ -76,7 +76,7 @@ export const appRouter = router({
         const expiresAt = new Date();
         expiresAt.setDate(expiresAt.getDate() + 7);
 
-        await db.createMultipleActivationCodes(codes, expiresAt, ctx.user.id);
+        await db.createMultipleActivationCodes(codes, expiresAt, 1);
 
         return {
           success: true,
@@ -85,9 +85,9 @@ export const appRouter = router({
         };
       }),
 
-    getStats: protectedProcedure.query(() => db.getCodeStatistics()),
+    getStats: publicProcedure.query(() => db.getCodeStatistics()),
 
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ codeId: z.number() }))
       .mutation(({ input }) => db.deleteCode(input.codeId)),
   }),

@@ -353,6 +353,7 @@
     </div>
 
     <script>
+        // API URL - use relative path through proxy
         const API_URL = '/api/trpc';
         const ADMIN_PASSWORD = 'admin123'; // يجب تغييره في الإنتاج
 
@@ -404,13 +405,14 @@
                 });
 
                 const data = await response.json();
-                if (data.result?.data?.success) {
+                if (data.result?.data?.json?.success) {
                     showMessage(`تم توليد ${count} أكواد بنجاح`, 'success');
                     document.getElementById('codeCount').value = '10';
                     loadStats();
                     loadCodes();
                 } else {
-                    showMessage('حدث خطأ في توليد الأكواد', 'error');
+                    console.error('Generation error:', data);
+                    showMessage('حدث خطأ في توليد الأكواد: ' + (data.error?.json?.message || 'Unknown error'), 'error');
                 }
             } catch (error) {
                 console.error('Error generating codes:', error);
@@ -422,13 +424,13 @@
             try {
                 const response = await fetch(`${API_URL}/codes.getStats`);
                 const data = await response.json();
-                const stats = data.result?.data;
+                const stats = data.result?.data?.json;
                 
                 if (stats) {
-                    document.getElementById('totalCodes').textContent = stats.total;
-                    document.getElementById('activeCodes').textContent = stats.active;
-                    document.getElementById('usedCodes').textContent = stats.used;
-                    document.getElementById('expiredCodes').textContent = stats.expired;
+                    document.getElementById('totalCodes').textContent = stats.total || 0;
+                    document.getElementById('activeCodes').textContent = stats.active || 0;
+                    document.getElementById('usedCodes').textContent = stats.used || 0;
+                    document.getElementById('expiredCodes').textContent = stats.expired || 0;
                 }
             } catch (error) {
                 console.error('Error loading stats:', error);
@@ -440,7 +442,7 @@
             try {
                 const response = await fetch(`${API_URL}/codes.getActive`);
                 const data = await response.json();
-                const codes = data.result?.data || [];
+                const codes = data.result?.data?.json || [];
 
                 const codesList = document.getElementById('codesList');
                 if (codes.length === 0) {
@@ -461,7 +463,10 @@
                                     <div class="code-value">${code.code}</div>
                                     <div style="font-size: 12px; color: #999; margin-top: 4px;">ينتهي: ${expiryDate}</div>
                                 </div>
-                                <div class="code-status ${statusClass}">${status}</div>
+                                <div style="display: flex; gap: 10px; align-items: center;">
+                                    <div class="code-status ${statusClass}">${status}</div>
+                                    <button onclick="deleteCode(${code.id})" style="background: #ff4444; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px;">حذف</button>
+                                </div>
                             </div>
                         `;
                     }).join('');
@@ -471,6 +476,34 @@
                 showMessage('خطأ في تحميل الأكواد', 'error');
             } finally {
                 document.getElementById('loadingCodes').style.display = 'none';
+            }
+        }
+
+        async function deleteCode(codeId) {
+            if (!confirm('هل تريد حذف هذا الكود؟')) return;
+            
+            try {
+                const response = await fetch(`${API_URL}/codes.delete`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        json: { codeId },
+                    }),
+                });
+
+                const data = await response.json();
+                if (data.result?.data) {
+                    showMessage('تم حذف الكود بنجاح', 'success');
+                    loadStats();
+                    loadCodes();
+                } else {
+                    showMessage('خطأ في حذف الكود', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting code:', error);
+                showMessage('خطأ في الاتصال بالسيرفر', 'error');
             }
         }
 
