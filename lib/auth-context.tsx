@@ -84,16 +84,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
-      // Validate code with server API
+      // Validate code with server API (GET request for query procedure)
       try {
-        const response = await fetch('/trpc/codes.validateCode', {
-          method: 'POST',
+        const validateUrl = `/api/trpc/codes.validateCode?input=${encodeURIComponent(JSON.stringify({ code }))}`;
+        const response = await fetch(validateUrl, {
+          method: 'GET',
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            json: { code },
-          }),
         });
 
         if (!response.ok) {
@@ -105,9 +103,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const result = data.result?.data;
 
         if (result && result.valid) {
-          // Mark code as used on server
+          // Mark code as used on server (POST request for mutation procedure)
           try {
-            await fetch('/trpc/codes.useCode', {
+            await fetch('/api/trpc/codes.useCode', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
