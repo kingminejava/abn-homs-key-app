@@ -18,7 +18,6 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const STORAGE_KEY = 'abn_homs_active_code';
-const API_URL = 'http://localhost:3000/trpc';
 
 type AuthAction = 
   | { type: 'SET_AUTHENTICATED'; payload: ActiveCode }
@@ -85,17 +84,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
-      // Check if code exists in valid codes from website
+      // Validate code with server API
       try {
-        const validCodesJson = await AsyncStorage.getItem('abn_homs_valid_codes');
-        const validCodes = validCodesJson ? JSON.parse(validCodesJson) : [];
-        
-        const codeExists = validCodes.some((c: any) => {
-          const codeStr = typeof c === 'string' ? c : c.code;
-          return codeStr === code;
+        const response = await fetch('/trpc/codes.validateCode', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            json: { code },
+          }),
         });
 
-        if (codeExists) {
+        if (!response.ok) {
+          console.error('Server validation failed:', response.statusText);
+          return false;
+        }
+
+        const data = await response.json();
+        const result = data.result?.data;
+
+        if (result && result.valid) {
+          // Mark code as used on server
+          try {
+            await fetch('/trpc/codes.useCode', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                json: { code },
+              }),
+            });
+          } catch (error) {
+            console.error('Error marking code as used:', error);
+          }
+
           const now = Date.now();
           const expiresAt = now + 7 * 24 * 60 * 60 * 1000; // 7 days
           
@@ -110,7 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return true;
         }
       } catch (error) {
-        console.error('Error checking valid codes:', error);
+        console.error('Error validating code with server:', error);
       }
 
       return false;
