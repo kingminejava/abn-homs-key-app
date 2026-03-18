@@ -87,7 +87,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Use direct fetch with proper URL encoding for query procedures
       try {
-        const validateUrl = `/api/trpc/codes.validateCode?input=${encodeURIComponent(JSON.stringify({ json: { code } }))}`;
+        const serverUrl = typeof window !== 'undefined' && window.location 
+          ? window.location.origin.replace(/8081/, '3000')
+          : 'http://localhost:3000';
+        const validateUrl = `${serverUrl}/api/trpc/codes.validateCode?input=${encodeURIComponent(JSON.stringify({ json: { code } }))}`;
         
         const response = await fetch(validateUrl, {
           method: 'GET',
@@ -110,7 +113,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (result && result.valid) {
           // Mark code as used on server (POST request for mutation procedure)
           try {
-            const useResponse = await fetch('/api/trpc/codes.useCode', {
+            const serverUrl = typeof window !== 'undefined' && window.location 
+              ? window.location.origin.replace(/8081/, '3000')
+              : 'http://localhost:3000';
+            const useResponse = await fetch(`${serverUrl}/api/trpc/codes.useCode`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
