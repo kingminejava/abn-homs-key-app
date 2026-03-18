@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { trpc } from './trpc';
 
 export interface ActiveCode {
   code: string;
@@ -84,14 +85,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
-      // Validate code with server API (GET request for query procedure)
+      // Use direct fetch with proper URL encoding for query procedures
       try {
-        const validateUrl = `/api/trpc/codes.validateCode?input=${encodeURIComponent(JSON.stringify({ code }))}`;
+        const validateUrl = `/api/trpc/codes.validateCode?input=${encodeURIComponent(JSON.stringify({ json: { code } }))}`;
+        
         const response = await fetch(validateUrl, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
           },
+          credentials: 'include',
         });
 
         if (!response.ok) {
@@ -100,12 +103,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         const data = await response.json();
-        const result = data.result?.data;
+        console.log('Validation response:', data);
+        
+        const result = data.result?.data?.json;
 
         if (result && result.valid) {
           // Mark code as used on server (POST request for mutation procedure)
           try {
-            await fetch('/api/trpc/codes.useCode', {
+            const useResponse = await fetch('/api/trpc/codes.useCode', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -113,7 +118,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               body: JSON.stringify({
                 json: { code },
               }),
+              credentials: 'include',
             });
+
+            const useData = await useResponse.json();
+            console.log('Use code response:', useData);
           } catch (error) {
             console.error('Error marking code as used:', error);
           }
@@ -130,6 +139,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(activeCode));
           dispatch({ type: 'SET_AUTHENTICATED', payload: activeCode });
           return true;
+        } else {
+          console.log('Code validation failed:', result);
         }
       } catch (error) {
         console.error('Error validating code with server:', error);

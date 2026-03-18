@@ -158,14 +158,14 @@ export async function getCodeByValue(code: string) {
   return result[0] || null;
 }
 
-export async function activateCode(codeId: number, userId: number) {
+export async function activateCode(codeId: number, userId?: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   await db
     .update(activationCodes)
     .set({
-      usedBy: userId,
+      usedBy: userId ?? null,
       usedAt: new Date(),
       isActive: 0,
     })
